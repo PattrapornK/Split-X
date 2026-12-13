@@ -1,0 +1,11 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      // Firebase's package lists its web types first, so point TypeScript at the
+      // React Native build (it has getReactNativePersistence). Metro already uses it.
+      "@firebase/auth": ["./node_modules/@firebase/auth/dist/rn/index.rn.d.ts"]
+    }
+  }
+}
