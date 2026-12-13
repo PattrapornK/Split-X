@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    function isMember(householdId) {
+      return signedIn() &&
+        request.auth.uid in get(/databases/$(database)/documents/households/$(householdId)).data.memberIds;
+    }
+
+    function isMemberAfter(householdId) {
+      return request.auth.uid in
+        getAfter(/databases/$(database)/documents/households/$(householdId)).data.memberIds;
+    }
+
+    // Invite codes point to a household. Anyone signed in can look up a code they
+    // were given, but nobody can list all codes.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && isMemberAfter(request.resource.data.householdId);
+    }
+
+    match /households/{householdId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.memberIds;
+
+      allow create: if signedIn() &&
+        request.resource.data.memberIds == [request.auth.uid] &&
+        request.resource.data.members.keys().hasOnly([request.auth.uid]);
+
+      // Members can rename the household or change the currency.
+      allow update: if signedIn() && request.auth.uid in resource.data.memberIds &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'currency', 'members']) &&
+        request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]);
+
+      // Someone with the invite code joins by adding only themselves (max 6 people).
+      allow update: if signedIn() && !(request.auth.uid in resource.data.memberIds) &&
+        resource.data.memberIds.size() < 6 &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'members']) &&
+        request.resource.data.memberIds == resource.data.memberIds.concat([request.auth.uid]) &&
+        request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]);
+
+      match /expenses/{expenseId} {
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) &&
+          request.resource.data.amountCents is int &&
+          request.resource.data.amountCents > 0 &&
+          request.resource.data.paidBy is string &&
+          request.resource.data.shares is map;
+      }
+    }
+  }
+}
