@@ -15,11 +15,25 @@ export function toInputString(cents: number): string {
   return frac === 0 ? String(whole) : `${whole}.${String(frac).padStart(2, '0')}`;
 }
 
-/** Format minor units for display with the household currency, e.g. "฿1,250.00". */
+/**
+ * Format minor units for display with the household currency, e.g. "฿1,250" or "฿1,250.50".
+ * Whole amounts leave out the ".00" so the screens stay easy to scan.
+ */
 export function formatMoney(cents: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(cents / 100);
-  } catch {
-    return `${(cents / 100).toFixed(2)} ${currency}`;
+  const digits = cents % 100 === 0 ? 0 : 2;
+  const options = { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits } as const;
+  // Prefer the short symbol ("฿", not "THB"); some phones don't support asking for it.
+  for (const extra of [{ currencyDisplay: 'narrowSymbol' } as const, {}]) {
+    try {
+      return new Intl.NumberFormat(undefined, { ...options, ...extra }).format(cents / 100);
+    } catch {
+      // Try the next, simpler format.
+    }
   }
+  return `${(cents / 100).toFixed(digits)} ${currency}`;
+}
+
+/** Just the currency symbol, e.g. "฿". */
+export function currencySymbol(currency: string): string {
+  return formatMoney(0, currency).replace(/[\d.,\s]/g, '') || currency;
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
-import { formatMoney, parseAmount, toInputString } from '../money';
-import { equalSplit, isValidSplit, remaining } from '../split';
+import { dayLabel, monthGrid } from '../dates';
+import { currencySymbol, formatMoney, parseAmount, toInputString } from '../money';
+import { equalSplit, isValidSplit, remaining, splitAt } from '../split';
 import { netBalances, suggestedTransfers } from '../balance';
 
 describe('money', () => {
@@ -24,9 +25,39 @@ describe('money', () => {
   it('formats with currency', () => {
     expect(formatMoney(125075, 'USD')).toContain('1,250.75');
   });
+  it('uses the short symbol and drops .00 on whole amounts', () => {
+    expect(formatMoney(45000, 'THB')).toBe('฿450');
+    expect(formatMoney(45050, 'THB')).toBe('฿450.50');
+    expect(currencySymbol('THB')).toBe('฿');
+    expect(currencySymbol('EUR')).toBe('€');
+  });
+});
+
+describe('dates', () => {
+  it('names recent days', () => {
+    expect(dayLabel('2026-12-28', '2026-12-28')).toBe('Today');
+    expect(dayLabel('2026-12-27', '2026-12-28')).toBe('Yesterday');
+    expect(dayLabel('2026-12-31', '2027-01-01')).toBe('Yesterday');
+    expect(dayLabel('2025-03-04', '2026-12-28')).toContain('2025');
+  });
+  it('lays out a month starting on Monday', () => {
+    const feb = monthGrid(2027, 1); // 1 Feb 2027 is a Monday
+    expect(feb[0]).toBe('2027-02-01');
+    expect(feb).toHaveLength(28);
+    const dec = monthGrid(2026, 11); // 1 Dec 2026 is a Tuesday
+    expect(dec.slice(0, 2)).toEqual([null, '2026-12-01']);
+    expect(dec[dec.length - 1]).toBe('2026-12-31');
+  });
 });
 
 describe('split', () => {
+  it('splits by where the bar is dragged, in whole units', () => {
+    expect(splitAt(100000, 0.62)).toBe(62000);
+    expect(splitAt(99950, 0.507)).toBe(49975); // snaps to an even split near the middle
+    expect(splitAt(99950, 1)).toBe(99950);
+    expect(splitAt(99950, -0.2)).toBe(0);
+    expect(splitAt(199, 0.99)).toBe(199); // never more than the total
+  });
   it('splits evenly and keeps leftover cents', () => {
     expect(equalSplit(1001, ['a', 'b'])).toEqual({ a: 501, b: 500 });
     expect(equalSplit(1000, ['a', 'b', 'c'])).toEqual({ a: 334, b: 333, c: 333 });
