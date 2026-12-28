@@ -8,11 +8,12 @@ Built with [Expo](https://expo.dev) (React Native, TypeScript) and [Firebase](ht
 ## What it does
 
 - **Shared household.** One person creates it and gets a 6-letter invite code; the other joins with that code. No email or password needed.
-- **Expenses with exact splits.** Each expense has a total, who paid, and how much each person owes. It starts as an even split; type any amounts you like, or tap **Rest** to give the remainder to one person. It only saves when the shares add up to the total.
-- **Balance.** The home screen shows who owes whom, for example "You owe Alex ฿450".
+- **Expenses with exact splits.** Each expense has a total, who paid, and how much each person owes. It starts as an even split; drag the bar or type exact amounts to change it. With two people the other share fills in by itself; with more, tap **Rest** to give someone the remainder. It only saves when the shares add up to the total.
+- **Balance.** The home screen shows who owes whom, for example You → Alex ฿450.
 - **Settle up.** Record a payment back, which brings the balance down.
 - **Live sync.** Changes appear on the other phone straight away. Changes made with a weak connection are saved on the phone first and sent when the connection returns.
-- Optional categories (Groceries, Rent, Utilities…), edit and delete.
+- Categories (Groceries, Rent, Utilities…), edit and delete.
+- **Light and dark mode**, following the phone's setting. You are always orange; your partner has their own colour.
 
 Money is stored in whole cents/satang, so totals never drift.
 
@@ -64,6 +65,7 @@ npm run typecheck
 Code layout:
 
 - `src/app/` – screens (Expo Router): home, add/edit expense, settle up
+- `src/components/theme.ts` – colours for light and dark mode, and fonts
 - `src/lib/balance.ts`, `split.ts`, `money.ts` – the math, with tests in `src/lib/__tests__`
 - `src/lib/data.ts` – Firestore reads and writes
 - `src/lib/session.tsx` – sign-in and live sync

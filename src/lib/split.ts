@@ -32,3 +32,14 @@ export function isValidSplit(totalCents: number, shares: Shares): boolean {
     remaining(totalCents, shares) === 0
   );
 }
+
+/**
+ * One person's share when the split bar is dragged to `fraction` (0 to 1).
+ * Lands on whole units (no stray cents) and snaps to an even split near the middle.
+ */
+export function splitAt(totalCents: number, fraction: number): number {
+  if (fraction <= 0) return 0;
+  if (fraction >= 1) return totalCents;
+  if (Math.abs(fraction - 0.5) < 0.02) return Math.ceil(totalCents / 2);
+  return Math.min(totalCents, Math.round((totalCents * fraction) / 100) * 100);
+}
